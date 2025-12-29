@@ -1,0 +1,95 @@
+services:
+  evolution-api:
+    container_name: evolutionAPI
+    image: atendai/evolution-api:latest
+    restart: always
+    ports:
+      - "8081:8080"
+    env_file:
+      - .env
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - n8n_evoapi
+
+  n8n:
+    image: n8nio/n8n
+    container_name: n8n-evoapi
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    environment:
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=production
+      - N8N_SECURE_COOKIE=false 
+      - GENERIC_TIMEZONE=America/Sao_Paulo
+      - EXECUTIONS_PROCESS=main
+      - QUEUE_MODE=redis
+      - QUEUE_REDIS_HOST=redis
+      - QUEUE_REDIS_PORT=6379
+      - QUEUE_REDIS_DB=0
+    restart: unless-stopped
+    networks:
+      - n8n_evoapi
+      
+  ngrok:
+    image: ngrok/ngrok:alpine
+    container_name: ngrok
+    restart: unless-stopped
+    ports:
+      - "4040:4040"  
+    env_file:
+      - .env
+    volumes:
+      - ./ngrok.yml:/etc/ngrok.yml
+    command: start --all --config /etc/ngrok.yml
+    depends_on:
+      - evolution-api
+    networks:
+      - n8n_evoapi
+
+  postgres:
+    container_name: n8n-postgres
+    image: postgres:15
+    command: ["postgres", "-c", "max_connections=1000"]
+    restart: always
+    ports:
+      - 5433:5432
+    environment:
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    expose:
+      - 5432
+    networks:
+      - n8n_evoapi
+
+  redis:
+    image: redis:latest
+    restart: always
+    container_name: n8n-redis
+    command: >
+      redis-server --port 6379 --appendonly yes
+    volumes:
+      - redis:/data
+    ports:
+      - 6380:6379
+    networks:
+      - n8n_evoapi
+      
+volumes:
+  evolution_instances:
+  postgres_data:
+  redis:
+  n8n_data:
+  ngrok:
+
+networks:
+  n8n_evoapi:
+    driver: bridge

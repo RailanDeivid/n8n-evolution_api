@@ -1,0 +1,6 @@
+version: "2"
+authtoken: "34CujFcAuQ63et1u2YI2DPkkcZp_2TBzMojFtb9S1cBGjSfL8"
+tunnels:
+  evolution-api:
+    proto: http
+    addr: evolution-api:8080

@@ -1,0 +1,9 @@
+nodes no n8n: 
+        n8n-nodes-evolution-api
+EvolutionApi Credential:
+        http://192.168.18.46:8081 e AUTHENTICATION_API_KEY
+
+
+
+
+        http://n8n:5678/webhook-test/evoapi
